@@ -9,7 +9,7 @@ export async function GET(req:NextRequest,{params}:{params:Promise<{provider:str
   const base=process.env.APP_URL||new URL(req.url).origin;
   let url="";
   if(provider==="youtube"){
-    const q=new URLSearchParams({client_id:process.env.GOOGLE_CLIENT_ID||"",redirect_uri:process.env.GOOGLE_REDIRECT_URI||`${base}/api/oauth/youtube/callback`,response_type:"code",scope:"https://www.googleapis.com/auth/youtube.upload",access_type:"offline",prompt:"consent",state});
+    const q=new URLSearchParams({client_id:process.env.GOOGLE_CLIENT_ID||"",redirect_uri:process.env.GOOGLE_REDIRECT_URI||`${base}/api/oauth/youtube/callback`,response_type:"code",scope:"https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",access_type:"offline",prompt:"consent",state});
     url=`https://accounts.google.com/o/oauth2/v2/auth?${q}`;
   }else if(provider==="tiktok"){
     const q=new URLSearchParams({client_key:process.env.TIKTOK_CLIENT_KEY||"",redirect_uri:process.env.TIKTOK_REDIRECT_URI||`${base}/api/oauth/tiktok/callback`,response_type:"code",scope:"user.info.basic,video.publish",state});

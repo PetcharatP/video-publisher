@@ -33,7 +33,17 @@ export default function Publisher() {
       }
     } catch { setLoggedIn(false); }
   }
-  useEffect(()=>{refresh();},[]);
+  useEffect(()=>{
+    const m=document.cookie.split("; ").find(c=>c.startsWith("oauth_result="));
+    if(m){
+      let v=m.slice("oauth_result=".length);
+      try{v=decodeURIComponent(v);}catch{}
+      document.cookie="oauth_result=; Max-Age=0; path=/";
+      if(v.startsWith("ok:"))setMessage("เชื่อมบัญชีสำเร็จ");
+      else setMessage("เชื่อมบัญชีไม่สำเร็จ: "+v.replace(/^err:/,""));
+    }
+    refresh();
+  },[]);
 
   async function login(e:React.FormEvent){
     e.preventDefault();setMessage("");
