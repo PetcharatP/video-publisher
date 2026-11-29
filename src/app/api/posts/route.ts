@@ -15,7 +15,8 @@ export async function POST(req:NextRequest){
     const scheduledAt=body.scheduledAt?new Date(String(body.scheduledAt)):null;
     if(!videoUrl.startsWith("https://")||!videoPath.startsWith("uploads/"))
       return NextResponse.json({error:"ข้อมูลไฟล์จาก Blob ไม่ถูกต้อง"},{status:400});
-    const selected=[...new Set(raw.map(String))].filter(isPlatform);
+    const normalized: string[] = raw.map((value: unknown) => String(value));
+    const selected = Array.from(new Set<string>(normalized)).filter(isPlatform);
     if(!selected.length)return NextResponse.json({error:"เลือกแพลตฟอร์มอย่างน้อย 1 ช่องทาง"},{status:400});
     if(scheduledAt&&Number.isNaN(scheduledAt.getTime()))return NextResponse.json({error:"วันเวลาไม่ถูกต้อง"},{status:400});
     const sql=db();

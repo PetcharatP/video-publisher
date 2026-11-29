@@ -1,79 +1,36 @@
-# Vercel Video Publisher — Full-stack starter
+# Video Publisher — Vercel Deployment
 
-โปรเจกต์นี้เป็น Next.js App Router ที่ Deploy บน Vercel ได้ มีหน้า Dashboard, API routes, Admin password session, Vercel Blob upload, Neon Postgres schema, OAuth start endpoints และ cron endpoint สำหรับเลื่อนคิวโพสต์ตามเวลา
+โปรเจกต์ Next.js สำหรับ Deploy บน Vercel โดยใช้ Neon PostgreSQL และ Vercel Blob
 
-## สถานะความสามารถ (อ่านก่อน Deploy)
-**พร้อมใช้หลังตั้งค่า:** หน้า Dashboard, ล็อกอินผู้ดูแล, อัปโหลดวิดีโอแบบ direct/multipart จากเบราว์เซอร์ไป Vercel Blob (ไม่ส่งไฟล์ขนาดใหญ่ผ่าน Function body), บันทึกโพสต์/คิวงานใน Neon, ตั้งเวลาและ cron เปลี่ยนงานที่ถึงกำหนดเป็น `ready_for_worker`.
+## Deploy
 
-**ยังไม่ใช่การโพสต์จริง:** การแลก OAuth authorization code เป็น token, บันทึก token เข้ารหัส, การค้นหา Page/Instagram Professional account และการเรียก publishing APIs ของ TikTok/YouTube/Meta ยังต้องพัฒนาและทดสอบตามแอปนักพัฒนา/สิทธิ์ของแต่ละบัญชี ฟังก์ชัน `publishToPlatform` ตั้งใจ throw error ไว้เพื่อป้องกันการรายงานว่าสำเร็จทั้งที่ยังไม่ได้โพสต์ ห้ามนำไปอ้างว่าโพสต์จริงได้แล้ว
+1. Push โฟลเดอร์นี้ขึ้น GitHub repository
+2. Import repository ใน Vercel
+3. ตั้งค่า Environment Variables ตาม `.env.example` ใน Vercel Project Settings → Environment Variables
+4. สร้าง Neon database และรัน SQL ใน `db/schema.sql`
+5. สร้าง Vercel Blob Store แล้วใส่ `BLOB_READ_WRITE_TOKEN`
+6. Deploy ใหม่หลังเพิ่ม Environment Variables
 
-## 1. เตรียมบริการ
-1. สร้าง GitHub repository และอัปโหลดไฟล์ทั้งหมดในโฟลเดอร์นี้
-2. สร้าง Vercel project แล้ว Import GitHub repository
-3. สร้าง Vercel Blob Store ใน Storage tab แล้วผูกกับโปรเจกต์ (จะสร้าง `BLOB_READ_WRITE_TOKEN`)
-4. สร้าง Neon Postgres database แล้วคัดลอก connection string ใส่ `DATABASE_URL`
-5. รัน `db/schema.sql` ใน Neon SQL Editor
-6. เพิ่ม Environment Variables ตาม `.env.example` ใน Vercel Project Settings → Environment Variables
-7. Deploy ใหม่หลังเพิ่ม env vars
+## Environment Variables
 
-## 2. สร้างค่าลับ
-สร้าง secrets แยกกัน ห้ามใช้ค่าเดียวกัน:
-- `SESSION_SECRET`: สตริงสุ่มอย่างน้อย 32 bytes
-- `CRON_SECRET`: สตริงสุ่มอีกชุด
-- `TOKEN_ENCRYPTION_KEY`: base64 ของ random 32 bytes เช่น `openssl rand -base64 32`
-- `ADMIN_PASSWORD`: รหัสผ่านยาวและไม่ซ้ำ
+- `DATABASE_URL` — Neon PostgreSQL connection string
+- `BLOB_READ_WRITE_TOKEN` — Vercel Blob read/write token
+- `ADMIN_PASSWORD` — รหัสผ่านเข้า dashboard
+- `SESSION_SECRET` — secret สำหรับ session
+- `TOKEN_ENCRYPTION_KEY` — Base64 key สำหรับเข้ารหัส token (สร้างด้วย `openssl rand -base64 32`)
+- `CRON_SECRET` — secret สำหรับป้องกัน cron endpoint
+- `APP_URL` — URL ของเว็บไซต์บน Vercel เช่น `https://your-project.vercel.app`
 
-## 3. ตั้ง OAuth Redirect URLs
-ใช้ URL จริงของ Vercel deployment (หรือ custom domain) แล้วตั้งให้ตรงกันทุกตัว:
-- `https://YOUR_DOMAIN/api/oauth/youtube/callback`
-- `https://YOUR_DOMAIN/api/oauth/tiktok/callback`
-- `https://YOUR_DOMAIN/api/oauth/meta/callback`
+## Vercel Hobby Cron
 
-ใส่ URL เหล่านี้ทั้งใน Environment Variables และหน้า Developer Console ของผู้ให้บริการ
+ไฟล์ `vercel.json` ตั้ง Cron เป็นวันละครั้ง เวลา 02:00 UTC (09:00 น. ประเทศไทย) เพื่อให้เข้ากับข้อจำกัดของ Vercel Hobby ที่รองรับ Cron วันละครั้งเท่านั้น หากใช้ Vercel Pro และต้องการประมวลผลคิวถี่ขึ้น สามารถเปลี่ยน schedule เป็น `*/5 * * * *` หรือช่วงเวลาที่ต้องการตามสิทธิ์แพ็กเกจ
 
-## 4. Environment Variables
-คัดลอกจาก `.env.example` ไปตั้งใน Vercel:
-- Core: `APP_URL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`
-- Storage: `BLOB_READ_WRITE_TOKEN` (ผูก Vercel Blob)
-- Database: `DATABASE_URL`
-- Encryption: `TOKEN_ENCRYPTION_KEY`
-- Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`
-- TikTok: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REDIRECT_URI`
-- Meta: `META_APP_ID`, `META_APP_SECRET`, `META_REDIRECT_URI`
+## ข้อจำกัดปัจจุบัน
 
-## 5. API routes ที่มี
-- `POST /api/login` — Admin login
-- `POST /api/logout` — logout
-- `GET /api/health` — health + connection status
-- `POST /api/posts` — upload Blob + create post + create jobs
-- `GET /api/jobs` — list jobs
-- `GET /api/oauth/:provider/start` — create provider authorization URL (provider values: `youtube`, `tiktok`, `meta`)
-- `GET /api/oauth/:provider/callback` — callback landing placeholder; **ยังไม่แลก token**
-- `GET /api/cron/process` — Vercel Cron moves due jobs to `ready_for_worker`
-
-## 6. ขั้นตอนเพื่อเปิดใช้งานการโพสต์จริง
-ทำทีละแพลตฟอร์ม โดยแนะนำเริ่ม YouTube:
-1. ทำ callback token exchange พร้อมตรวจ state/PKCE ตามเอกสารผู้ให้บริการ
-2. ดึง channel/page/account identifiers และขอ scopes เท่าที่จำเป็น
-3. เก็บ access/refresh tokens ด้วย AES-256-GCM (`src/lib/crypto.ts`) และเก็บใน `social_accounts`
-4. ทำ worker ที่ claim jobs แบบ atomic/idempotent, refresh token, อัปโหลดไฟล์ตามขั้นตอน resumable/chunked ของ provider
-5. บันทึก provider post ID และสถานะจริง (`published`/`failed`); ทำ retry/backoff และ webhook/polling
-6. ทดสอบกับบัญชีและแอปที่ผ่านการอนุมัติ ก่อนเปิดใช้ production
-
-### เอกสารทางการ
-- Vercel Functions: https://vercel.com/docs/functions
-- Vercel Blob: https://vercel.com/docs/vercel-blob
-- Vercel Cron Jobs: https://vercel.com/docs/cron-jobs
-- Neon: https://neon.tech/docs
-- TikTok Content Posting API: https://developers.tiktok.com/doc/content-posting-api-get-started
-- YouTube Data API upload: https://developers.google.com/youtube/v3/guides/uploading_a_video
-- Facebook Reels API: https://developers.facebook.com/docs/video-api/guides/reels-publishing/
-- Instagram Content Publishing: https://developers.facebook.com/docs/instagram-platform/content-publishing/
+- API สำหรับบันทึกโพสต์และคิวงานพร้อมโครงสร้างฐานข้อมูลแล้ว
+- OAuth callback และการเชื่อม API เพื่อเผยแพร่จริงไปยัง TikTok, YouTube, Facebook และ Instagram ยังเป็น placeholder/ต้องพัฒนา adapter และผ่านสิทธิ์ของแต่ละแพลตฟอร์มก่อน
+- Cron บน Hobby ทำงานวันละครั้ง จึงไม่เหมาะกับการโพสต์ตามเวลาที่ต้องแม่นยำระดับนาที
 
 ## Local development
-```bash
-npm install
-cp .env.example .env.local
-npm run dev
-```
-ต้องตั้งค่า DB, Blob และ secrets ก่อนทดสอบ API ที่เกี่ยวข้อง เปิด `http://localhost:3000`.
+
+ใช้ `npm install` และ `npm run dev` ได้ แต่โปรเจกต์ชุดนี้จัดทำเพื่อ Deploy บน Vercel โดยใช้ Neon และ Vercel Blob เป็นบริการภายนอก
